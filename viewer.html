@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reddit Post Viewer</title>
+    <style>
+        :root {
+            --bg: #0b0b0c;
+            --surface: #1a1a1b;
+            --surface-2: #272729;
+            --border: #343536;
+            --text: #d7dadc;
+            --text-muted: #818384;
+            --orange: #ff4500;
+            --orange-dark: #d93a00;
+            --orange-bg: rgba(255, 69, 0, 0.14);
+            --orange-text: #ff8a5c;
+            --downvote: #7193ff;
+            --link: #4fbcff;
+            --thread: #343536;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        svg.icon {
+            display: inline-block;
+            vertical-align: middle;
+            flex-shrink: 0;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding: 16px 18px;
+            background: var(--surface);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .header h1 {
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+
+        .header h1 .brand {
+            color: var(--orange);
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            margin-top: 1px;
+        }
+
+        .post-container {
+            background: var(--surface);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+
+        .post-header {
+            padding: 20px 22px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .post-title {
+            font-size: 1.5rem;
+            color: var(--text);
+            margin-bottom: 12px;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+
+        .post-meta {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .vote-count {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        .vote-count.up {
+            color: var(--orange);
+        }
+
+        .vote-count.down {
+            color: var(--downvote);
+        }
+
+        .subreddit-pill {
+            display: inline-flex;
+            align-items: center;
+            background: var(--orange-bg);
+            color: var(--orange-text);
+            padding: 4px 11px;
+            border-radius: 11px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        .post-content {
+            padding: 22px;
+            font-size: 1rem;
+            line-height: 1.7;
+            color: var(--text);
+        }
+
+        .post-content p {
+            margin-bottom: 15px;
+        }
+
+        .post-content strong {
+            color: var(--text);
+            font-weight: 700;
+        }
+
+        .post-content a {
+            color: var(--link);
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: border-color 0.2s ease;
+        }
+
+        .post-content a:hover {
+            border-bottom-color: var(--link);
+        }
+
+        .post-media {
+            background: var(--bg);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .media-item {
+            padding: 16px;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .media-item:last-child {
+            border-bottom: none;
+        }
+
+        .media-item img,
+        .media-item video {
+            max-width: 100%;
+            max-height: 70vh;
+            height: auto;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .media-link-card {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--link);
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .media-link-card:hover {
+            border-color: var(--link);
+        }
+
+        .media-caption {
+            margin-top: 6px;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+        }
+
+        .post-link {
+            padding: 16px 22px;
+            background: var(--bg);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .post-link a {
+            color: var(--link);
+            text-decoration: none;
+            font-size: 0.9rem;
+            display: inline-block;
+            padding: 8px 14px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            transition: border-color 0.2s ease;
+        }
+
+        .post-link a:hover {
+            border-color: var(--link);
+        }
+
+        .comments-section {
+            background: var(--surface);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        .comments-header {
+            padding: 16px 22px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .comments-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+
+        .comment {
+            border-bottom: 1px solid var(--surface-2);
+            padding: 16px 22px;
+        }
+
+        .comment:last-child {
+            border-bottom: none;
+        }
+
+        .comment-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+
+        .comment-author {
+            color: var(--link);
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        .comment-time {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .comment-body {
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .comment-body p {
+            margin-bottom: 8px;
+        }
+
+        .comment[data-depth="0"] .comment-body {
+            margin-left: 0;
+            padding-left: 0;
+            border-left: none;
+        }
+
+        .comment:not([data-depth="0"]) .comment-body {
+            padding-left: 16px;
+            border-left: 2px solid var(--thread);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px;
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .spinner {
+            border: 3px solid var(--surface-2);
+            border-top: 3px solid var(--orange);
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 18px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .error {
+            text-align: center;
+            padding: 60px;
+            color: #ff5c72;
+            background: rgba(234, 0, 39, 0.08);
+            border: 1px solid rgba(234, 0, 39, 0.4);
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .export-toolbar {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .export-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.15s ease;
+        }
+
+        .export-btn:hover {
+            border-color: var(--orange);
+            color: var(--orange-text);
+        }
+
+        .export-status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-bottom: 15px;
+            min-height: 1.2em;
+        }
+
+        .export-status.success {
+            color: #46d160;
+        }
+
+        .export-status.error {
+            color: #ff5c72;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <svg width="30" height="30" viewBox="0 0 32 32">
+                <circle cx="16" cy="16" r="16" fill="#FF4500" />
+                <path d="M16 8l8 11H8z" fill="white" />
+            </svg>
+            <div>
+                <h1><span class="brand">reddit</span> viewer</h1>
+                <p>Offline saved Reddit post</p>
+            </div>
+        </div>
+
+        <div class="export-toolbar" id="export-toolbar" style="display: none;">
+            <button class="export-btn" data-format="json">
+                <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                JSON
+            </button>
+            <button class="export-btn" data-format="md">
+                <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Markdown
+            </button>
+            <button class="export-btn" data-format="pdf">
+                <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                PDF
+            </button>
+            <button class="export-btn" data-format="toon">
+                <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                TOON
+            </button>
+        </div>
+        <div class="export-status" id="export-status"></div>
+
+        <div id="content">
+            <div class="loading">
+                <div class="spinner"></div>
+                Loading saved post...
+            </div>
+        </div>
+    </div>
+
+    <script src="lib/jspdf.umd.min.js"></script>
+    <script src="lib/jszip.min.js"></script>
+    <script src="js/export.js"></script>
+    <script src="viewer.js"></script>
+</body>
+
+</html>

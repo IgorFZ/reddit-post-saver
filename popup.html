@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reddit Save & View</title>
+    <style>
+        :root {
+            --bg: #0b0b0c;
+            --surface: #1a1a1b;
+            --surface-2: #272729;
+            --border: #343536;
+            --text: #d7dadc;
+            --text-muted: #818384;
+            --orange: #ff4500;
+            --orange-dark: #d93a00;
+            --orange-bg: rgba(255, 69, 0, 0.14);
+            --orange-text: #ff8a5c;
+            --downvote: #7193ff;
+            --link: #4fbcff;
+            --green: #46d160;
+            --red: #ea0027;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 400px;
+            height: 600px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+        }
+
+        svg.icon {
+            display: inline-block;
+            vertical-align: middle;
+            flex-shrink: 0;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--surface);
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo-mark {
+            flex-shrink: 0;
+        }
+
+        .header-text h1 {
+            color: var(--text);
+            font-size: 1.05rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .header-text h1 .brand {
+            color: var(--orange);
+        }
+
+        .header-text p {
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            margin-top: 1px;
+        }
+
+        .content {
+            height: calc(100% - 61px);
+            overflow-y: auto;
+            padding: 0;
+        }
+
+        .tab-container {
+            display: flex;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tab {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 11px;
+            cursor: pointer;
+            background: var(--surface);
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.15s ease;
+            border-bottom: 2px solid transparent;
+        }
+
+        .tab:hover {
+            background: var(--surface-2);
+            color: var(--text);
+        }
+
+        .tab.active {
+            color: var(--orange);
+            border-bottom-color: var(--orange);
+        }
+
+        .tab-content {
+            display: none;
+            padding: 16px;
+            height: calc(100% - 45px);
+            overflow-y: auto;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .current-post {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 16px;
+        }
+
+        .post-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 10px;
+            line-height: 1.35;
+        }
+
+        .post-meta {
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .vote-count {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            font-weight: 700;
+        }
+
+        .vote-count.up {
+            color: var(--orange);
+        }
+
+        .vote-count.down {
+            color: var(--downvote);
+        }
+
+        .subreddit-pill {
+            display: inline-flex;
+            align-items: center;
+            background: var(--orange-bg);
+            color: var(--orange-text);
+            padding: 3px 9px;
+            border-radius: 10px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .save-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: var(--orange);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 999px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 700;
+            transition: all 0.15s ease;
+            width: 100%;
+        }
+
+        .save-btn:hover:not(:disabled) {
+            background: var(--orange-dark);
+        }
+
+        .save-btn:disabled {
+            background: var(--surface-2);
+            color: var(--text-muted);
+            cursor: not-allowed;
+        }
+
+        .saved-posts {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .saved-post {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 13px;
+            cursor: pointer;
+            transition: border-color 0.15s ease;
+            position: relative;
+        }
+
+        .saved-post:hover {
+            border-color: var(--orange);
+        }
+
+        .saved-post-title {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 8px;
+            line-height: 1.3;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .saved-post-meta-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            gap: 8px;
+        }
+
+        .saved-post-meta-row>div:first-child {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .thumb {
+            width: 40px;
+            height: 40px;
+            border-radius: 6px;
+            object-fit: cover;
+            flex-shrink: 0;
+            border: 1px solid var(--border);
+        }
+
+        .delete-btn,
+        .menu-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            border-radius: 6px;
+            width: 26px;
+            height: 26px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .delete-btn:hover {
+            color: var(--red);
+            border-color: var(--red);
+        }
+
+        .menu-btn:hover {
+            color: var(--orange);
+            border-color: var(--orange);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state svg {
+            margin-bottom: 12px;
+            opacity: 0.6;
+        }
+
+        .empty-state p {
+            font-size: 0.85rem;
+        }
+
+        .empty-state p.hint {
+            font-size: 0.75rem;
+            margin-top: 5px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: var(--text-muted);
+        }
+
+        .spinner {
+            border: 2px solid var(--surface-2);
+            border-top: 2px solid var(--orange);
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .status-message {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 9px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            text-align: center;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
+        .status-success {
+            background: rgba(70, 209, 96, 0.12);
+            color: var(--green);
+            border: 1px solid rgba(70, 209, 96, 0.4);
+        }
+
+        .status-error {
+            background: rgba(234, 0, 39, 0.12);
+            color: #ff5c72;
+            border: 1px solid rgba(234, 0, 39, 0.4);
+        }
+
+        .status-loading {
+            background: var(--surface-2);
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+        }
+
+        .scrollbar-custom::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .scrollbar-custom::-webkit-scrollbar-track {
+            background: var(--surface);
+        }
+
+        .scrollbar-custom::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        .scrollbar-custom::-webkit-scrollbar-thumb:hover {
+            background: #484a4d;
+        }
+
+        .toolbar-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .search-wrap {
+            flex: 1;
+            position: relative;
+            min-width: 0;
+        }
+
+        .search-wrap svg {
+            position: absolute;
+            left: 9px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .search-input {
+            width: 100%;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 6px;
+            padding: 8px 10px 8px 30px;
+            font-size: 0.82rem;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--orange);
+        }
+
+        .sort-select {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 6px;
+            padding: 8px 6px;
+            font-size: 0.78rem;
+        }
+
+        .btn-secondary {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--orange);
+            color: var(--orange-text);
+        }
+
+        .dropdown {
+            position: relative;
+            flex: 1;
+        }
+
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: calc(100% + 4px);
+            right: 0;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            z-index: 20;
+            min-width: 140px;
+            overflow: hidden;
+        }
+
+        .dropdown-menu.open {
+            display: block;
+        }
+
+        .dropdown-item {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: none;
+            border: none;
+            color: var(--text);
+            padding: 8px 12px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        .dropdown-item:hover {
+            background: var(--surface-2);
+            color: var(--orange-text);
+        }
+
+        .import-input {
+            display: none;
+        }
+
+        .post-actions {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .post-actions .dropdown {
+            flex: 0 0 auto;
+        }
+
+        .empty-search {
+            text-align: center;
+            padding: 30px 10px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <svg class="logo-mark" width="30" height="30" viewBox="0 0 32 32">
+            <circle cx="16" cy="16" r="16" fill="#FF4500" />
+            <path d="M16 8l8 11H8z" fill="white" />
+        </svg>
+        <div class="header-text">
+            <h1><span class="brand">reddit</span> save</h1>
+            <p>Save posts for offline reading</p>
+        </div>
+    </div>
+
+    <div class="content scrollbar-custom">
+        <div class="tab-container">
+            <button class="tab active" data-tab="save">
+                <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                Save
+            </button>
+            <button class="tab" data-tab="saved">
+                <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                Saved
+            </button>
+        </div>
+
+        <div id="save-tab" class="tab-content active">
+            <div id="status-message"></div>
+
+            <div class="save-section">
+                <div id="current-post" class="current-post" style="display: none;">
+                    <div class="post-title" id="post-title"></div>
+                    <div class="post-meta" id="post-meta"></div>
+                </div>
+
+                <button id="save-btn" class="save-btn" disabled>
+                    <span id="btn-text">Detecting Reddit post...</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="saved-tab" class="tab-content">
+            <div class="toolbar-row">
+                <div class="search-wrap">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="search-input" class="search-input" placeholder="Search title, subreddit, author..." />
+                </div>
+                <select id="sort-select" class="sort-select">
+                    <option value="newest">Newest</option>
+                    <option value="oldest">Oldest</option>
+                    <option value="score">Top Score</option>
+                    <option value="comments">Most Comments</option>
+                </select>
+            </div>
+
+            <div class="toolbar-row">
+                <div class="dropdown" id="export-all-dropdown">
+                    <button class="btn-secondary" id="export-all-btn" style="width: 100%;">
+                        <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        Export All
+                    </button>
+                    <div class="dropdown-menu" id="export-all-menu">
+                        <button class="dropdown-item" data-format="json">JSON</button>
+                        <button class="dropdown-item" data-format="md">Markdown</button>
+                        <button class="dropdown-item" data-format="pdf">PDF</button>
+                        <button class="dropdown-item" data-format="toon">TOON</button>
+                    </div>
+                </div>
+                <button class="btn-secondary" id="import-btn">
+                    <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Import Backup
+                </button>
+                <input type="file" id="import-input" class="import-input" accept="application/json" />
+            </div>
+
+            <div id="saved-status" class="status-message" style="display: none;"></div>
+
+            <div id="saved-posts-container" class="saved-posts">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    Loading saved posts...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="lib/jspdf.umd.min.js"></script>
+    <script src="lib/jszip.min.js"></script>
+    <script src="js/export.js"></script>
+    <script src="popup.js"></script>
+</body>
+
+</html>
